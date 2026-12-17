@@ -121,6 +121,8 @@ Runs PHPUnit across a matrix of MediaWiki branches and PHP versions.
 | `skip-cache` | boolean | `false` | Install MW from scratch instead of restoring the cache, then save it (for nightly runs) |
 | `runner` | string | `ubuntu-latest` | Runner image (e.g. `ubuntu-24.04-arm` for ARM) |
 
+If `extra-extensions` includes `Scribunto`, the job installs Lua 5.1 from apt and points Scribunto's standalone engine at it, so tests that run Lua code work on x86-64 and arm64 runners alike. Scribunto's bundled Lua binary is x86-64 only, and LuaSandbox isn't installed.
+
 **Default matrix:**
 
 ```json
@@ -177,6 +179,8 @@ Runs MediaWiki's `parserTests.php` against every `.txt` file in your project's `
 | `extra-extensions` | string | `""` | Space-separated extra extensions to download and load (e.g. `Scribunto`) |
 | `skip-cache` | boolean | `false` | Install MW from scratch instead of restoring the cache, then save it (for nightly runs) |
 | `runner` | string | `ubuntu-latest` | Runner image (e.g. `ubuntu-24.04-arm` for ARM) |
+
+If `extra-extensions` includes `Scribunto`, the job installs Lua 5.1 from apt and points Scribunto's standalone engine at it, so parser tests that `{{#invoke:}}` modules work on x86-64 and arm64 runners alike. Scribunto's bundled Lua binary is x86-64 only, and LuaSandbox isn't installed.
 
 **Default matrix:**
 
@@ -420,6 +424,8 @@ jobs:
 | PHP coverage | `coverage-php-<branch>` | SonarQube runs | Each `test-php` run |
 
 The MediaWiki cache is saved right after MediaWiki is installed, before the project is checked out, so it holds only MediaWiki. The first run each UTC day saves it. Runs with `skip-cache: true` install from scratch instead of restoring it, but still save the result. A nightly run scheduled just after midnight UTC, like the one in the full example, is usually the day's first run, so it builds the cache that later runs restore. If another run saved that day's cache first, the nightly run's save is skipped.
+
+Settings that must apply on every run, such as the Lua settings for Scribunto, are appended to `LocalSettings.php` after the save, so cached trees get them too without a new cache key.
 
 ## Development
 

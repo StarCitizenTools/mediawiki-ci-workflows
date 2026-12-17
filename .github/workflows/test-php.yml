@@ -141,6 +141,28 @@ jobs:
             rm "${ext}.tar.gz"
           done
 
+      - name: Set up Lua for Scribunto
+        # Scribunto's bundled standalone Lua binary is x86-64 only and
+        # LuaSandbox isn't installed, so without this an arm64 runner has no
+        # Lua engine and tests that run Lua skip. Use the distro's Lua 5.1 on
+        # every runner instead. This runs after the cache save, so the cached
+        # LocalSettings.php never holds these lines and every run, cache hit
+        # or not, appends them exactly once. The engine config goes through
+        # $GLOBALS because MediaWiki's PHPUnit bootstrap includes
+        # LocalSettings.php inside a function: there, a nested write to
+        # $wgScribuntoEngineConf would make a local array that later replaces
+        # Scribunto's defaults (the engine class and limits) instead of
+        # merging with them.
+        if: contains(format(' {0} ', inputs.extra-extensions), ' Scribunto ')
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends lua5.1
+          /usr/bin/lua5.1 -v
+          cat <<'EOT' >> LocalSettings.php
+          $wgScribuntoDefaultEngine = 'luastandalone';
+          $GLOBALS['wgScribuntoEngineConf']['luastandalone']['luaPath'] = '/usr/bin/lua5.1';
+          EOT
+
       - name: Install dependencies
         run: composer update --no-ansi --no-interaction --no-progress
 
